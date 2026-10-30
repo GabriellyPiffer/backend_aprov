@@ -13,9 +13,9 @@ const {
 
 router.post("/adicionar", adicionar); 
 router.post("/login", login); 
-router.get("/listar", autenticarToken, autorizarNivel("ADMIN"), listar); 
-router.get("/buscar/:id", autenticarToken, buscar); 
-router.put("/atualizar/:id", autenticarToken, atualizar); 
-router.delete("/excluir/:id", autenticarToken, autorizarNivel("ADMIN"), excluir); 
+router.get("/listar",  listar); 
+router.get("/buscar/:id", buscar); 
+router.put("/atualizar/:id", atualizar); 
+router.delete("/excluir/:id",  excluir); 
 
 module.exports = router;

@@ -16,6 +16,9 @@ const alternativaRoutes = require('./src/routes/alternativa.routes');
 const flashcardUsuarioRoutes = require('./src/routes/flashcardUsuario.routes');
 const respostaRoutes = require('./src/routes/resposta.routes');
 const agendaRoutes = require("./src/routes/agenda.routes");
+const redacaoRoutes = require('./src/routes/redacao.routes'); 
+const iaRoutes = require('./src/routes/ia.routes'); 
+
 app.use("/agenda", agendaRoutes);
 app.use('/flashcards', flashcardRoutes);
 app.use('/materia', materiaRoutes);
@@ -26,6 +29,8 @@ app.use('/questao', questaoRoutes);
 app.use('/alternativa', alternativaRoutes);
 app.use('/flashcardUsuario', flashcardUsuarioRoutes);
 app.use('/resposta', respostaRoutes);
+app.use('/redacao', redacaoRoutes);
+app.use('/ia', iaRoutes);
 
 const PORT = process.env.PORT || 3000;
 
