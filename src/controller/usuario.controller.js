@@ -1,8 +1,11 @@
+
 const prisma = require("../data/prisma");
 const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
-const SECRET_KEY = process.env.JWT_SECRET || "girlsproject";
+const SECRET_KEY = process.env.JWT_SECRET || "DudaeLiviaQueens";
 
+// CADASTRAR USUÁRIO
 const adicionar = async (req, res) => {
     try {
         const { nome, email, senha, tipo } = req.body;
@@ -23,11 +26,13 @@ const adicionar = async (req, res) => {
             });
         }
 
+        const senhaHash = await bcrypt.hash(senha, 10);
+
         const novoUsuario = await prisma.usuario.create({
             data: {
                 nome,
                 email,
-                senha,
+                senha: senhaHash,
                 tipo: tipo ? tipo.toUpperCase() : "ALUNO"
             },
             select: {
@@ -43,14 +48,17 @@ const adicionar = async (req, res) => {
             mensagem: "Usuário cadastrado com sucesso!",
             usuario: novoUsuario
         });
+
     } catch (erro) {
         console.error("Erro detalhado no cadastro:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao cadastrar usuário."
         });
     }
 };
 
+// LOGIN
 const login = async (req, res) => {
     try {
         const { email, senha } = req.body;
@@ -65,7 +73,18 @@ const login = async (req, res) => {
             where: { email }
         });
 
-        if (!usuario || usuario.senha !== senha) {
+        if (!usuario) {
+            return res.status(401).json({
+                erro: "E-mail ou senha incorretos."
+            });
+        }
+
+        const senhaValida = await bcrypt.compare(
+            senha,
+            usuario.senha
+        );
+
+        if (!senhaValida) {
             return res.status(401).json({
                 erro: "E-mail ou senha incorretos."
             });
@@ -88,14 +107,17 @@ const login = async (req, res) => {
             usuario,
             token
         });
+
     } catch (erro) {
         console.error("Erro ao realizar login:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao realizar login."
         });
     }
 };
 
+// LISTAR USUÁRIOS
 const listar = async (req, res) => {
     try {
         const usuarios = await prisma.usuario.findMany({
@@ -109,14 +131,17 @@ const listar = async (req, res) => {
         });
 
         return res.status(200).json(usuarios);
+
     } catch (erro) {
         console.error("Erro ao listar usuários:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao listar usuários."
         });
     }
 };
 
+// BUSCAR USUÁRIO
 const buscar = async (req, res) => {
     try {
         const { id } = req.params;
@@ -145,14 +170,17 @@ const buscar = async (req, res) => {
         }
 
         return res.status(200).json(usuario);
+
     } catch (erro) {
         console.error("Erro ao buscar usuário:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao buscar usuário."
         });
     }
 };
 
+// ATUALIZAR USUÁRIO
 const atualizar = async (req, res) => {
     try {
         const { id } = req.params;
@@ -175,10 +203,17 @@ const atualizar = async (req, res) => {
         }
 
         const dadosAtualizacao = {};
+
         if (nome) dadosAtualizacao.nome = nome;
         if (email) dadosAtualizacao.email = email;
-        if (senha) dadosAtualizacao.senha = senha;
-        if (tipo) dadosAtualizacao.tipo = tipo.toUpperCase();
+
+        if (senha) {
+            dadosAtualizacao.senha = await bcrypt.hash(senha, 10);
+        }
+
+        if (tipo) {
+            dadosAtualizacao.tipo = tipo.toUpperCase();
+        }
 
         const usuarioAtualizado = await prisma.usuario.update({
             where: { id: Number(id) },
@@ -196,14 +231,17 @@ const atualizar = async (req, res) => {
             mensagem: "Usuário atualizado com sucesso!",
             usuario: usuarioAtualizado
         });
+
     } catch (erro) {
         console.error("Erro ao atualizar usuário:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao atualizar usuário."
         });
     }
 };
 
+// EXCLUIR USUÁRIO
 const excluir = async (req, res) => {
     try {
         const { id } = req.params;
@@ -231,8 +269,10 @@ const excluir = async (req, res) => {
         return res.status(200).json({
             mensagem: "Usuário removido com sucesso!"
         });
+
     } catch (erro) {
         console.error("Erro ao excluir usuário:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao excluir usuário."
         });

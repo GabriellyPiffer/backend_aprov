@@ -11,9 +11,9 @@ const {
     excluir
 } = require("../controller/agenda.controller");
 
-router.get("/listar", autenticarToken, listar);
-router.post("/adicionar", autenticarToken, adicionar);
-router.put("/atualizar/:id", autenticarToken, atualizar);
-router.delete("/excluir/:id", autenticarToken, excluir);
+router.get("/listar", listar);
+router.post("/adicionar",  adicionar);
+router.put("/atualizar/:id", atualizar);
+router.delete("/excluir/:id", excluir);
 
 module.exports = router;

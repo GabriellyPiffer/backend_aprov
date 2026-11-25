@@ -1,9 +1,15 @@
 
 const jwt = require("jsonwebtoken");
 
-const SECRET_KEY = process.env.JWT_SECRET || "girlsproject";
+const SECRET_KEY = process.env.JWT_SECRET;
 
 const autenticarToken = (req, res, next) => {
+    if (!SECRET_KEY) {
+        return res.status(500).json({
+            erro: "JWT_SECRET não configurada no servidor."
+        });
+    }
+
     const authHeader = req.headers.authorization;
     const token = authHeader && authHeader.split(" ")[1];
 
@@ -16,31 +22,16 @@ const autenticarToken = (req, res, next) => {
     try {
         const usuarioPayload = jwt.verify(token, SECRET_KEY);
 
-        console.log(
-            "DADOS DO USUÁRIO NO TOKEN:",
-            usuarioPayload
-        );
-
-        if (!usuarioPayload.id) {
+        if (!usuarioPayload.id || !usuarioPayload.tipo) {
             return res.status(401).json({
-                erro: "O token não contém um ID de usuário válido."
+                erro: "Token sem informações válidas."
             });
         }
 
         req.usuario = usuarioPayload;
-
-        console.log(
-            "USUÁRIO AUTENTICADO:",
-            req.usuario.id
-        );
-
         next();
-    } catch (erro) {
-        console.error(
-            "ERRO NA AUTENTICAÇÃO:",
-            erro.message
-        );
 
+    } catch (erro) {
         return res.status(403).json({
             erro: "Token inválido ou expirado."
         });
@@ -62,7 +53,23 @@ const autorizarNivel = (...tipoPermitidos) => {
     };
 };
 
+const autorizarAdmin = (req, res, next) => {
+    if (
+        !req.usuario ||
+        req.usuario.id !== "admin" ||
+        req.usuario.tipo !== "ADMIN" ||
+        req.usuario.administrador !== true
+    ) {
+        return res.status(403).json({
+            erro: "Acesso exclusivo do administrador."
+        });
+    }
+
+    next();
+};
+
 module.exports = {
     autenticarToken,
-    autorizarNivel
+    autorizarNivel,
+    autorizarAdmin
 };

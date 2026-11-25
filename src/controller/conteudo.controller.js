@@ -1,8 +1,4 @@
-const {
-    materiaExiste,
-    conteudoExiste,
-    conteudoDuplicadoNaMateria
-} = require("../services/conteudo.service");
+const {materiaExiste, conteudoExiste, conteudoDuplicadoNaMateria} = require("../services/conteudo.service");
 
 const prisma = require("../data/prisma");
 

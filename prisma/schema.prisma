@@ -14,9 +14,10 @@ model Usuario {
   tipo         String   @default("ALUNO")
   dataCadastro DateTime @default(now())
 
-  simulados  Simulado[]
-  flashcards FlashcardUsuario[]
-  agendaTarefas AgendaTarefa[]
+  simulados         Simulado[]
+  flashcards        FlashcardUsuario[]
+  agendaTarefas     AgendaTarefa[]
+  tokensRecuperacao TokenRecuperacao[]
 }
 
 model Materia {
@@ -132,4 +133,16 @@ model AgendaTarefa {
   usuario    Usuario  @relation(fields: [usuarioId], references: [id])
 
   @@map("agenda_tarefas")
+}
+
+model TokenRecuperacao {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  expiracao DateTime
+  utilizado Boolean  @default(false)
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@map("tokens_recuperacao")
 }
