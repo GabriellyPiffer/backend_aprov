@@ -23,7 +23,8 @@
     "mariadb": "^3.5.4",
     "nodemailer": "^10.6.1",
     "openai": "^7.41.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1"
   },
   "allowScripts": {
     "@prisma/engines@7.9.1": true,
