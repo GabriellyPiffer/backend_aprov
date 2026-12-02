@@ -1,4 +1,4 @@
-const { conteudoExiste, questaoExiste, possuiAlternativas, possuiRespostas} = require("../services/questao.service");
+const { conteudoExiste, questaoExiste, possuiAlternativas, possuiRespostas } = require("../services/questao.service");
 const prisma = require("../data/prisma");
 
 const adicionar = async (req, res) => {
@@ -72,12 +72,28 @@ const listar = async (req, res) => {
                         id: true,
                         titulo: true
                     }
+                },
+                alternativas: {
+                    select: {
+                        id: true,
+                        texto: true,
+                        ordem: true
+                    },
+                    orderBy: {
+                        ordem: "asc"
+                    }
                 }
+            },
+            orderBy: {
+                id: "desc"
             }
         });
+
         return res.status(200).json(questoes);
+
     } catch (erro) {
         console.error("ERRO DETALHADO AO LISTAR QUESTÕES:", erro);
+
         return res.status(500).json({
             erro: "Erro interno no servidor ao listar questões."
         });

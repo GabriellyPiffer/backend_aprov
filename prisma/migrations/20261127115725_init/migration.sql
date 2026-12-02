@@ -117,6 +117,18 @@ CREATE TABLE `agenda_tarefas` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- CreateTable
+CREATE TABLE `tokens_recuperacao` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `token` VARCHAR(191) NOT NULL,
+    `expiracao` DATETIME(3) NOT NULL,
+    `utilizado` BOOLEAN NOT NULL DEFAULT false,
+    `usuarioId` INTEGER NOT NULL,
+
+    UNIQUE INDEX `tokens_recuperacao_token_key`(`token`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- AddForeignKey
 ALTER TABLE `Conteudo` ADD CONSTRAINT `Conteudo_materiaId_fkey` FOREIGN KEY (`materiaId`) REFERENCES `Materia`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -149,3 +161,6 @@ ALTER TABLE `FlashcardUsuario` ADD CONSTRAINT `FlashcardUsuario_flashcardId_fkey
 
 -- AddForeignKey
 ALTER TABLE `agenda_tarefas` ADD CONSTRAINT `agenda_tarefas_usuarioId_fkey` FOREIGN KEY (`usuarioId`) REFERENCES `Usuario`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `tokens_recuperacao` ADD CONSTRAINT `tokens_recuperacao_usuarioId_fkey` FOREIGN KEY (`usuarioId`) REFERENCES `Usuario`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

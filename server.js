@@ -1,5 +1,5 @@
 
-require('dotenv').config();
+require('dotenv').config({ path: ['.env', 'src/.env'] });
 const express = require('express');
 const cors = require("cors");
 
@@ -22,8 +22,10 @@ const redacaoRoutes = require('./src/routes/redacao.routes');
 const iaRoutes = require('./src/routes/ia.routes');
 const redefinirRoutes = require('./src/routes/redefinir.routes');
 const perfilRoutes = require('./src/routes/perfil.routes');
+const progressoConteudoRoutes = require("./src/routes/progressoConteudo.routes");
 
-app.use("/agenda", agendaRoutes);
+app.use("/progresso-conteudo", progressoConteudoRoutes);
+app.use('/agenda', agendaRoutes);
 app.use('/flashcards', flashcardRoutes);
 app.use('/materia', materiaRoutes);
 app.use('/simulado', simuladoRoutes);

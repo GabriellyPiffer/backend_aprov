@@ -2,8 +2,6 @@
 const express = require("express");
 const router = express.Router();
 
-const { autenticarToken } = require("../middlewares/auth.middleware");
-
 const {
     listar,
     adicionar,
@@ -12,7 +10,7 @@ const {
 } = require("../controller/agenda.controller");
 
 router.get("/listar", listar);
-router.post("/adicionar",  adicionar);
+router.post("/adicionar", adicionar);
 router.put("/atualizar/:id", atualizar);
 router.delete("/excluir/:id", excluir);
 

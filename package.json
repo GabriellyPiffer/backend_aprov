@@ -9,7 +9,7 @@
   "dependencies": {
     "@google/genai": "^2.31.0",
     "@prisma/adapter-mariadb": "^7.10.0",
-    "@prisma/client": "^7.9.1",
+    "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -37,5 +37,8 @@
   "bugs": {
     "url": "https://github.com/Piemoroni/backend_aprova-/issues"
   },
-  "homepage": "https://github.com/Piemoroni/backend_aprova-#readme"
+  "homepage": "https://github.com/Piemoroni/backend_aprova-#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
 }

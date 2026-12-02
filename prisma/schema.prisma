@@ -6,120 +6,6 @@ datasource db {
   provider = "mysql"
 }
 
-model Usuario {
-  id           Int      @id @default(autoincrement())
-  nome         String
-  email        String   @unique
-  senha        String
-  tipo         String   @default("ALUNO")
-  dataCadastro DateTime @default(now())
-
-  simulados         Simulado[]
-  flashcards        FlashcardUsuario[]
-  agendaTarefas     AgendaTarefa[]
-  tokensRecuperacao TokenRecuperacao[]
-}
-
-model Materia {
-  id        Int    @id @default(autoincrement())
-  nome      String
-  descricao String
-
-  conteudos Conteudo[]
-}
-
-model Conteudo {
-  id          Int      @id @default(autoincrement())
-  titulo      String
-  resumo      String
-  ordem       Int
-  dataCriacao DateTime @default(now())
-
-  materiaId Int
-  materia   Materia @relation(fields: [materiaId], references: [id])
-
-  questoes   Questao[]
-  flashcards Flashcard[]
-}
-
-model Questao {
-  id          Int    @id @default(autoincrement())
-  enunciado   String
-  dificuldade String
-  area        String
-  ano         String
-
-  conteudoId Int
-  conteudo   Conteudo @relation(fields: [conteudoId], references: [id])
-
-  alternativas Alternativa[]
-  respostas    Resposta[]
-}
-
-model Alternativa {
-  id      Int     @id @default(autoincrement())
-  texto   String
-  correta Boolean
-  ordem   String
-
-  questaoId Int
-  questao   Questao @relation(fields: [questaoId], references: [id])
-
-  respostas Resposta[]
-}
-
-model Simulado {
-  id             Int      @id @default(autoincrement())
-  dataRealizacao DateTime
-  comTempo       Boolean
-  tempoTotalMin  Int?
-  notaObjetiva   Float?
-  notaTri        Float?
-
-  usuarioId Int
-  usuario   Usuario @relation(fields: [usuarioId], references: [id])
-
-  respostas Resposta[]
-}
-
-model Resposta {
-  id           Int      @id @default(autoincrement())
-  dataResposta DateTime @default(now())
-  correta      Boolean
-
-  simuladoId    Int
-  questaoId     Int
-  alternativaId Int
-
-  simulado    Simulado    @relation(fields: [simuladoId], references: [id])
-  questao     Questao     @relation(fields: [questaoId], references: [id])
-  alternativa Alternativa @relation(fields: [alternativaId], references: [id])
-}
-
-model Flashcard {
-  id       Int    @id @default(autoincrement())
-  pergunta String
-  resposta String
-  ordem    Int
-
-  conteudoId Int
-  conteudo   Conteudo @relation(fields: [conteudoId], references: [id])
-
-  usuarios FlashcardUsuario[]
-}
-
-model FlashcardUsuario {
-  id           Int      @id @default(autoincrement())
-  dataRevisao  DateTime
-  nivelDominio Int
-
-  usuarioId   Int
-  flashcardId Int
-
-  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
-  flashcard Flashcard @relation(fields: [flashcardId], references: [id])
-}
-
 model AgendaTarefa {
   id         Int      @id @default(autoincrement())
   titulo     String
@@ -130,8 +16,8 @@ model AgendaTarefa {
   prioridade String
   concluida  Boolean  @default(false)
   usuarioId  Int
-  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
 
+  @@index([usuarioId], map: "agenda_tarefas_usuarioId_fkey")
   @@map("agenda_tarefas")
 }
 
@@ -140,9 +26,126 @@ model TokenRecuperacao {
   token     String   @unique
   expiracao DateTime
   utilizado Boolean  @default(false)
-
   usuarioId Int
-  usuario   Usuario @relation(fields: [usuarioId], references: [id])
 
+  @@index([usuarioId], map: "tokens_recuperacao_usuarioId_fkey")
   @@map("tokens_recuperacao")
+}
+
+model alternativa {
+  id        Int     @id @default(autoincrement())
+  texto     String
+  correta   Boolean
+  ordem     String
+  questaoId Int
+
+  questao questao @relation(fields: [questaoId], references: [id])
+
+  @@index([questaoId], map: "Alternativa_questaoId_fkey")
+}
+
+model conteudo {
+  id          Int      @id @default(autoincrement())
+  titulo      String
+  resumo      String
+  ordem       Int
+  dataCriacao DateTime @default(now())
+  materiaId   Int
+  duracao     String?
+  conteudo    String?  @db.Text
+
+  questoes   questao[]
+  flashcards flashcard[]
+
+  @@index([materiaId], map: "Conteudo_materiaId_fkey")
+}
+
+model ProgressoConteudo {
+  id            Int       @id @default(autoincrement())
+  usuarioId     Int
+  conteudoId    Int
+  concluido     Boolean   @default(false)
+  dataConclusao DateTime?
+
+  @@unique([usuarioId, conteudoId])
+  @@index([usuarioId])
+  @@index([conteudoId])
+  @@map("progresso_conteudos")
+}
+
+model flashcard {
+  id         Int    @id @default(autoincrement())
+  pergunta   String
+  resposta   String
+  ordem      Int
+  conteudoId Int
+
+  conteudo conteudo @relation(fields: [conteudoId], references: [id])
+
+  @@index([conteudoId], map: "Flashcard_conteudoId_fkey")
+}
+
+model flashcardusuario {
+  id           Int      @id @default(autoincrement())
+  dataRevisao  DateTime
+  nivelDominio Int
+  usuarioId    Int
+  flashcardId  Int
+
+  @@index([flashcardId], map: "FlashcardUsuario_flashcardId_fkey")
+  @@index([usuarioId], map: "FlashcardUsuario_usuarioId_fkey")
+}
+
+model materia {
+  id        Int    @id @default(autoincrement())
+  nome      String
+  descricao String
+}
+
+model questao {
+  id          Int    @id @default(autoincrement())
+  enunciado   String
+  dificuldade String
+  area        String
+  ano         String
+  conteudoId  Int
+
+  conteudo     conteudo      @relation(fields: [conteudoId], references: [id])
+  alternativas alternativa[]
+
+  @@index([conteudoId], map: "Questao_conteudoId_fkey")
+}
+
+model resposta {
+  id            Int      @id @default(autoincrement())
+  dataResposta  DateTime @default(now())
+  correta       Boolean
+  simuladoId    Int
+  questaoId     Int
+  alternativaId Int
+
+  @@index([alternativaId], map: "Resposta_alternativaId_fkey")
+  @@index([questaoId], map: "Resposta_questaoId_fkey")
+  @@index([simuladoId], map: "Resposta_simuladoId_fkey")
+}
+
+model simulado {
+  id             Int      @id @default(autoincrement())
+  dataRealizacao DateTime
+  comTempo       Boolean
+  tempoTotalMin  Int?
+  notaObjetiva   Float?
+  notaTri        Float?
+  usuarioId      Int
+
+  @@index([usuarioId], map: "Simulado_usuarioId_fkey")
+}
+
+model usuario {
+  id           Int      @id @default(autoincrement())
+  nome         String
+  email        String   @unique(map: "Usuario_email_key")
+  senha        String
+  tipo         String   @default("ALUNO")
+  dataCadastro DateTime @default(now())
 }

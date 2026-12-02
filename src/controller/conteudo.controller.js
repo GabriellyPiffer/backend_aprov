@@ -1,241 +1,192 @@
-const {materiaExiste, conteudoExiste, conteudoDuplicadoNaMateria} = require("../services/conteudo.service");
 
 const prisma = require("../data/prisma");
 
+const {
+    materiaExiste,
+    conteudoDuplicadoNaMateria
+} = require("../services/conteudo.service");
 
+// ADICIONAR CONTEÚDO
 const adicionar = async (req, res) => {
-
     try {
-
         const {
             titulo,
             resumo,
             ordem,
-            materiaId
-        } = req.body || {};
-
+            materiaId,
+            duracao,
+            conteudo
+        } = req.body;
 
         if (
             !titulo ||
-            typeof titulo !== "string" ||
-            titulo.trim() === ""
-        ) {
-            return res.status(400).json({
-                erro: "O título do conteúdo é obrigatório."
-            });
-        }
-
-
-        if (
             !resumo ||
-            typeof resumo !== "string" ||
-            resumo.trim() === ""
-        ) {
-            return res.status(400).json({
-                erro: "O resumo do conteúdo é obrigatório."
-            });
-        }
-
-
-        if (
             ordem === undefined ||
-            ordem === null ||
-            isNaN(Number(ordem))
+            materiaId === undefined
         ) {
             return res.status(400).json({
-                erro: "A ordem do conteúdo deve ser um número válido."
+                mensagem: "Título, resumo, ordem e matéria são obrigatórios."
             });
         }
-
 
         if (
-            !materiaId ||
-            isNaN(Number(materiaId))
+            typeof titulo !== "string" ||
+            typeof resumo !== "string" ||
+            (duracao !== undefined && duracao !== null && typeof duracao !== "string") ||
+            (conteudo !== undefined && conteudo !== null && typeof conteudo !== "string")
         ) {
             return res.status(400).json({
-                erro: "O ID da matéria é obrigatório e deve ser um número."
+                mensagem: "Os campos de texto devem ser informados como texto."
             });
         }
 
+        const ordemNumero = Number(ordem);
+        const materiaIdNumero = Number(materiaId);
 
-        if (!(await materiaExiste(materiaId))) {
+        if (!Number.isInteger(ordemNumero) || ordemNumero <= 0) {
+            return res.status(400).json({
+                mensagem: "A ordem deve ser um número inteiro positivo."
+            });
+        }
 
+        if (!Number.isInteger(materiaIdNumero) || materiaIdNumero <= 0) {
+            return res.status(400).json({
+                mensagem: "O ID da matéria deve ser um número inteiro positivo."
+            });
+        }
+
+        if (!titulo.trim() || !resumo.trim()) {
+            return res.status(400).json({
+                mensagem: "Título e resumo não podem ficar vazios."
+            });
+        }
+
+        const existeMateria = await materiaExiste(materiaIdNumero);
+
+        if (!existeMateria) {
             return res.status(404).json({
-                erro: "A matéria informada não existe."
+                mensagem: "Matéria não encontrada."
             });
-
         }
 
+        const existeConteudo = await conteudoDuplicadoNaMateria(
+            titulo.trim(),
+            materiaIdNumero
+        );
 
-        if (
-            await conteudoDuplicadoNaMateria(
-                titulo,
-                materiaId
-            )
-        ) {
-
-            return res.status(400).json({
-                erro: "Já existe um conteúdo com este título nesta matéria."
+        if (existeConteudo) {
+            return res.status(409).json({
+                mensagem: "Já existe um conteúdo com esse título nesta matéria."
             });
-
         }
 
-
-        const conteudo =
-            await prisma.conteudo.create({
-
-                data: {
-
-                    titulo: titulo.trim(),
-
-                    resumo: resumo.trim(),
-
-                    ordem: Number(ordem),
-
-                    materiaId: Number(materiaId)
-
-                }
-
-            });
-
+        const novoConteudo = await prisma.conteudo.create({
+            data: {
+                titulo: titulo.trim(),
+                resumo: resumo.trim(),
+                ordem: ordemNumero,
+                materiaId: materiaIdNumero,
+                duracao: duracao?.trim() || null,
+                conteudo: conteudo?.trim() || null
+            }
+        });
 
         return res.status(201).json({
-
-            mensagem:
-                "Conteúdo cadastrado com sucesso!",
-
-            conteudo
-
+            mensagem: "Conteúdo cadastrado com sucesso.",
+            conteudo: novoConteudo
         });
-
 
     } catch (erro) {
-
-        console.error(
-            "ERRO AO CADASTRAR CONTEÚDO:",
-            erro
-        );
+        console.error("Erro ao adicionar conteúdo:", erro);
 
         return res.status(500).json({
-
-            erro:
-                "Erro interno no servidor ao cadastrar conteúdo."
-
+            mensagem: "Erro ao cadastrar conteúdo.",
+            erro: erro.message
         });
-
     }
-
 };
 
-
+// LISTAR CONTEÚDOS
 const listar = async (req, res) => {
-
     try {
+        const { materiaId } = req.query;
 
-        const {
-            materiaId
-        } = req.query;
+        const filtro = {};
 
+        if (materiaId !== undefined) {
+            const materiaIdNumero = Number(materiaId);
 
-        const conteudos =
-            await prisma.conteudo.findMany({
+            if (!Number.isInteger(materiaIdNumero) || materiaIdNumero <= 0) {
+                return res.status(400).json({
+                    mensagem: "O ID da matéria informado é inválido."
+                });
+            }
 
-                where: materiaId
-                    ? {
-                        materiaId: Number(materiaId)
-                    }
-                    : undefined,
-
-                orderBy: {
-                    ordem: "asc"
-                }
-
-            });
-
-
-        return res.status(200).json(
-            conteudos
-        );
-
-
-    } catch (erro) {
-
-        console.error(
-            "ERRO AO LISTAR CONTEÚDOS:",
-            erro
-        );
-
-        return res.status(500).json({
-
-            erro:
-                "Erro interno no servidor ao listar conteúdos."
-
-        });
-
-    }
-
-};
-
-
-const buscar = async (req, res) => {
-
-    try {
-
-        const {
-            id
-        } = req.params;
-
-
-        const conteudo =
-            await prisma.conteudo.findUnique({
-
-                where: {
-                    id: Number(id)
-                }
-
-            });
-
-
-        if (!conteudo) {
-
-            return res.status(404).json({
-
-                erro:
-                    "Conteúdo não encontrado."
-
-            });
-
+            filtro.materiaId = materiaIdNumero;
         }
 
-
-        return res.status(200).json(
-            conteudo
-        );
-
-
-    } catch (erro) {
-
-        console.error(
-            "ERRO AO BUSCAR CONTEÚDO:",
-            erro
-        );
-
-        return res.status(500).json({
-
-            erro:
-                "Erro interno no servidor ao buscar conteúdo."
-
+        const conteudos = await prisma.conteudo.findMany({
+            where: filtro,
+            orderBy: {
+                ordem: "asc"
+            }
         });
 
-    }
+        return res.status(200).json({
+            mensagem: "Conteúdos listados com sucesso.",
+            conteudos
+        });
 
+    } catch (erro) {
+        console.error("Erro ao listar conteúdos:", erro);
+
+        return res.status(500).json({
+            mensagem: "Erro ao listar conteúdos.",
+            erro: erro.message
+        });
+    }
 };
 
+// BUSCAR CONTEÚDO POR ID
+const buscar = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensagem: "ID do conteúdo inválido."
+            });
+        }
+
+        const conteudo = await prisma.conteudo.findUnique({
+            where: {
+                id
+            }
+        });
+
+        if (!conteudo) {
+            return res.status(404).json({
+                mensagem: "Conteúdo não encontrado."
+            });
+        }
+
+        return res.status(200).json({
+            mensagem: "Conteúdo encontrado com sucesso.",
+            conteudo
+        });
+
+    } catch (erro) {
+        console.error("Erro ao buscar conteúdo:", erro);
+
+        return res.status(500).json({
+            mensagem: "Erro ao buscar conteúdo.",
+            erro: erro.message
+        });
+    }
+};
 
 module.exports = {
-
     adicionar,
     listar,
     buscar
-
 };

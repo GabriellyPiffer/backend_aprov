@@ -1,8 +1,12 @@
 
 const prisma = require("../data/prisma");
 
+// Obtém o ID do usuário enviado pelo aplicativo.
 const obterUsuarioId = (req) => {
-    const id = Number(req.usuario?.id);
+    const id = Number(
+        req.body?.usuarioId ??
+        req.query?.usuarioId
+    );
 
     if (Number.isInteger(id) && id > 0) {
         return id;
@@ -11,16 +15,14 @@ const obterUsuarioId = (req) => {
     return null;
 };
 
+// LISTAR TAREFAS
 const listar = async (req, res) => {
     try {
         const usuarioId = obterUsuarioId(req);
 
         if (!usuarioId) {
-            console.log("USUÁRIO RECEBIDO:", req.usuario);
-
-            return res.status(401).json({
-                erro: "Usuário não autenticado.",
-                detalhe: "O ID do usuário não foi encontrado no token."
+            return res.status(400).json({
+                erro: "Informe um usuarioId válido."
             });
         }
 
@@ -33,6 +35,7 @@ const listar = async (req, res) => {
         });
 
         return res.status(200).json(tarefas);
+
     } catch (erro) {
         console.error("ERRO AO LISTAR TAREFAS:", erro);
 
@@ -43,16 +46,14 @@ const listar = async (req, res) => {
     }
 };
 
+// ADICIONAR TAREFA
 const adicionar = async (req, res) => {
     try {
         const usuarioId = obterUsuarioId(req);
 
         if (!usuarioId) {
-            console.log("USUÁRIO RECEBIDO:", req.usuario);
-
-            return res.status(401).json({
-                erro: "Usuário não autenticado.",
-                detalhe: "O ID do usuário não foi encontrado no token."
+            return res.status(400).json({
+                erro: "Informe um usuarioId válido."
             });
         }
 
@@ -103,6 +104,7 @@ const adicionar = async (req, res) => {
             mensagem: "Tarefa cadastrada com sucesso!",
             tarefa
         });
+
     } catch (erro) {
         console.error("ERRO AO CADASTRAR TAREFA:", erro);
 
@@ -113,17 +115,15 @@ const adicionar = async (req, res) => {
     }
 };
 
+// ATUALIZAR TAREFA
 const atualizar = async (req, res) => {
     try {
         const usuarioId = obterUsuarioId(req);
         const id = Number(req.params.id);
 
         if (!usuarioId) {
-            console.log("USUÁRIO RECEBIDO:", req.usuario);
-
-            return res.status(401).json({
-                erro: "Usuário não autenticado.",
-                detalhe: "O ID do usuário não foi encontrado no token."
+            return res.status(400).json({
+                erro: "Informe um usuarioId válido."
             });
         }
 
@@ -134,7 +134,10 @@ const atualizar = async (req, res) => {
         }
 
         const existente = await prisma.agendaTarefa.findFirst({
-            where: { id, usuarioId }
+            where: {
+                id,
+                usuarioId
+            }
         });
 
         if (!existente) {
@@ -194,15 +197,32 @@ const atualizar = async (req, res) => {
             dados.concluida = concluida;
         }
 
-        const tarefa = await prisma.agendaTarefa.update({
-            where: { id },
+        const tarefa = await prisma.agendaTarefa.updateMany({
+            where: {
+                id,
+                usuarioId
+            },
             data: dados
+        });
+
+        if (tarefa.count === 0) {
+            return res.status(404).json({
+                erro: "Tarefa não encontrada."
+            });
+        }
+
+        const tarefaAtualizada = await prisma.agendaTarefa.findFirst({
+            where: {
+                id,
+                usuarioId
+            }
         });
 
         return res.status(200).json({
             mensagem: "Tarefa atualizada com sucesso!",
-            tarefa
+            tarefa: tarefaAtualizada
         });
+
     } catch (erro) {
         console.error("ERRO AO ATUALIZAR TAREFA:", erro);
 
@@ -213,17 +233,15 @@ const atualizar = async (req, res) => {
     }
 };
 
+// EXCLUIR TAREFA
 const excluir = async (req, res) => {
     try {
         const usuarioId = obterUsuarioId(req);
         const id = Number(req.params.id);
 
         if (!usuarioId) {
-            console.log("USUÁRIO RECEBIDO:", req.usuario);
-
-            return res.status(401).json({
-                erro: "Usuário não autenticado.",
-                detalhe: "O ID do usuário não foi encontrado no token."
+            return res.status(400).json({
+                erro: "Informe um usuarioId válido."
             });
         }
 
@@ -233,23 +251,23 @@ const excluir = async (req, res) => {
             });
         }
 
-        const tarefa = await prisma.agendaTarefa.findFirst({
-            where: { id, usuarioId }
+        const tarefa = await prisma.agendaTarefa.deleteMany({
+            where: {
+                id,
+                usuarioId
+            }
         });
 
-        if (!tarefa) {
+        if (tarefa.count === 0) {
             return res.status(404).json({
                 erro: "Tarefa não encontrada."
             });
         }
 
-        await prisma.agendaTarefa.delete({
-            where: { id }
-        });
-
         return res.status(200).json({
             mensagem: "Tarefa excluída com sucesso!"
         });
+
     } catch (erro) {
         console.error("ERRO AO EXCLUIR TAREFA:", erro);
 
