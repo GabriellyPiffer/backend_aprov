@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const prisma = require('../data/prisma');
 const { enviarEmail } = require('../services/email.services');
 
-// 1. Verificar e-mail e enviar link de recuperação
+
 const verificarEmail = async (req, res) => {
     try {
         const { email } = req.body;
@@ -60,7 +60,7 @@ const verificarEmail = async (req, res) => {
             }
         });
 
-        const link = `${process.env.FRONTEND_URL}?token=${encodeURIComponent(token)}`;
+        const link = `${process.env.FRONTEND_URL}/redefinir.html?token=${token}`;
 
         const mensagem = `
             <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; color: #294663; padding: 20px;">
@@ -201,5 +201,4 @@ module.exports = {
     verificarEmail,
     redefinirSenha
 };
-
 
